@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#05070c">
+  <meta name="description" content="Neon District: Midnight Circuit — a top-down street racing game in a rain-soaked neon city.">
+  <title>NEON DISTRICT — Midnight Circuit</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+</head>
+<body>
+  <main id="app">
+    <canvas id="game-canvas" aria-label="Neon District race track"></canvas>
+    <div class="screen-fx" aria-hidden="true">
+      <div class="fx-vignette"></div>
+      <div class="fx-scanlines"></div>
+      <div class="fx-grain"></div>
+    </div>
+
+    <!-- ======================= IN-RACE HUD ======================= -->
+    <section id="hud" class="hud is-hidden" aria-label="Race telemetry">
+      <div class="hud-left">
+        <div class="position-panel glass">
+          <span class="eyebrow">POSITION</span>
+          <div class="position-main">
+            <span id="position-num">1</span><span id="position-suffix">ST</span>
+            <span class="position-of">/ <b id="position-total">4</b></span>
+          </div>
+          <div class="lap-row">
+            <span>LAP</span>
+            <b id="lap-current">1</b>
+            <span class="dim">/ 3</span>
+          </div>
+        </div>
+        <div class="checkpoint-panel glass">
+          <div class="checkpoint-heading">
+            <span class="eyebrow">CHECKPOINT</span>
+            <span class="checkpoint-count"><b id="cp-current">0</b> / <span id="cp-total">8</span></span>
+          </div>
+          <div id="cp-dots" class="cp-dots" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="race-clock glass">
+          <span class="eyebrow">RACE TIME</span>
+          <div id="race-time">00:00.000</div>
+          <div id="lap-time" class="lap-time">LAP 00:00.000</div>
+        </div>
+        <div id="wrong-way" class="wrong-way">WRONG WAY</div>
+        <div id="center-toast" class="center-toast" aria-live="polite"></div>
+      </div>
+
+      <div class="hud-right">
+        <div class="minimap-panel glass">
+          <div class="panel-label"><span>SAN VERONA</span><span class="live-dot">LIVE</span></div>
+          <div class="minimap-clip">
+            <canvas id="minimap" width="304" height="304"></canvas>
+            <span class="map-n">N</span>
+          </div>
+          <div class="map-footer">
+            <span id="district-name">THE STRIP</span>
+            <span id="radio-station">88.1 NIGHTWAVE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-left">
+        <div class="radio-panel glass">
+          <div class="radio-icon" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="radio-copy">
+            <span class="eyebrow">NOW PLAYING</span>
+            <b>NIGHTWAVE 88.1</b>
+            <small>MIDNIGHT DRIVE — THE VELVET LINES</small>
+          </div>
+          <button id="mute-button" class="icon-button" title="Mute (M)" aria-label="Mute audio">
+            <svg class="icon-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-9v2.1A7 7 0 0 1 19 12a7 7 0 0 1-5 6.9V21a9 9 0 0 0 0-18z"/></svg>
+            <svg class="icon-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>
+          </button>
+        </div>
+        <div class="boost-panel glass">
+          <div class="boost-heading"><span class="eyebrow">NITRO</span><span id="boost-value">100</span></div>
+          <div class="boost-track"><div id="boost-fill" class="boost-fill"></div></div>
+          <div class="boost-key"><kbd>SHIFT</kbd><span>BOOST</span></div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div class="speedo">
+          <canvas id="gauge" width="360" height="360"></canvas>
+          <div class="speedo-readout">
+            <span id="speed-value">0</span>
+            <small>KM/H</small>
+          </div>
+          <div id="gear-value" class="gear-value">1</div>
+        </div>
+        <div class="control-strip">
+          <span><kbd>WASD</kbd> DRIVE</span>
+          <span><kbd>SPACE</kbd> DRIFT</span>
+          <span><kbd>C</kbd> CAMERA</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= MAIN MENU ======================= -->
+    <section id="menu" class="menu" aria-label="Main menu">
+      <div class="menu-shade" aria-hidden="true"></div>
+      <header class="menu-header">
+        <div class="brand">
+          <span class="brand-mark">ND</span>
+          <span class="brand-copy">NEON DISTRICT<small>STREET RACING DIVISION</small></span>
+        </div>
+        <div class="menu-weather">
+          <span class="live-dot"></span>
+          <div><b>SAN VERONA</b><small>02:14 AM &nbsp;·&nbsp; LIGHT RAIN &nbsp;·&nbsp; 14°C</small></div>
+        </div>
+      </header>
+
+      <div class="hero-title">
+        <div class="title-kicker"><span></span> MIDNIGHT CIRCUIT <span></span></div>
+        <h1><span class="title-neon">NEON</span><span class="title-outline">DISTRICT</span></h1>
+        <p>Own the night. Outrun the city.</p>
+      </div>
+
+      <aside class="garage-panel" aria-label="Choose your car">
+        <div class="garage-heading">
+          <div>
+            <span class="eyebrow">SAN VERONA UNDERGROUND</span>
+            <h2>CHOOSE YOUR MACHINE</h2>
+          </div>
+          <span class="garage-count">03</span>
+        </div>
+
+        <div class="car-select" id="car-select" role="radiogroup" aria-label="Cars">
+          <button class="car-card is-selected" data-car="0" role="radio" aria-checked="true">
+            <span class="car-card-index">01</span>
+            <span class="car-thumb"><canvas width="240" height="98"></canvas></span>
+            <span class="car-class">BALANCED / RWD</span>
+            <span class="car-name">VANTA GT-R</span>
+            <span class="car-stats">
+              <span><i>TOP</i><b style="--v:84%"></b></span>
+              <span><i>ACC</i><b style="--v:86%"></b></span>
+              <span><i>GRIP</i><b style="--v:82%"></b></span>
+            </span>
+          </button>
+          <button class="car-card" data-car="1" role="radio" aria-checked="false">
+            <span class="car-card-index">02</span>
+            <span class="car-thumb"><canvas width="240" height="98"></canvas></span>
+            <span class="car-class">TOP SPEED / AWD</span>
+            <span class="car-name">SPECTRE RS</span>
+            <span class="car-stats">
+              <span><i>TOP</i><b style="--v:100%"></b></span>
+              <span><i>ACC</i><b style="--v:76%"></b></span>
+              <span><i>GRIP</i><b style="--v:66%"></b></span>
+            </span>
+          </button>
+          <button class="car-card" data-car="2" role="radio" aria-checked="false">
+            <span class="car-card-index">03</span>
+            <span class="car-thumb"><canvas width="240" height="98"></canvas></span>
+            <span class="car-class">LAUNCH / AWD</span>
+            <span class="car-name">MARAUDER V8</span>
+            <span class="car-stats">
+              <span><i>TOP</i><b style="--v:70%"></b></span>
+              <span><i>ACC</i><b style="--v:100%"></b></span>
+              <span><i>GRIP</i><b style="--v:92%"></b></span>
+            </span>
+          </button>
+        </div>
+
+        <div class="race-brief">
+          <div><span>DISTRICT</span><b>THE STRIP</b></div>
+          <div><span>LAPS</span><b>03</b></div>
+          <div><span>RIVALS</span><b>03</b></div>
+          <div><span>SURFACE</span><b>WET</b></div>
+        </div>
+
+        <button id="start-race" class="ignite-button">
+          <span class="ignite-label">IGNITE ENGINE</span>
+          <span class="ignite-key"><kbd>ENTER</kbd></span>
+          <span class="ignite-arrow" aria-hidden="true">→</span>
+        </button>
+      </aside>
+
+      <footer class="menu-footer">
+        <div class="menu-hint"><span class="hint-dot"></span> A NEON DISTRICT ORIGINAL</div>
+        <div class="menu-controls">
+          <span><kbd>W A S D</kbd> DRIVE</span>
+          <span><kbd>SPACE</kbd> HANDBRAKE</span>
+          <span><kbd>SHIFT</kbd> NITRO</span>
+          <span><kbd>M</kbd> AUDIO</span>
+        </div>
+        <div class="menu-engine">BUILT FOR THE NIGHT &nbsp;<span>V.2.6</span></div>
+      </footer>
+    </section>
+
+    <!-- ======================= COUNTDOWN ======================= -->
+    <section id="countdown" class="countdown is-hidden" aria-live="assertive">
+      <div class="countdown-ring">
+        <div class="start-lights">
+          <i class="red"></i><i class="red"></i><i class="red"></i>
+          <i class="green"></i>
+        </div>
+        <div id="countdown-number" class="countdown-number">3</div>
+        <div class="countdown-caption">HOLD THE LINE</div>
+      </div>
+    </section>
+
+    <!-- ======================= PAUSE ======================= -->
+    <section id="pause" class="overlay is-hidden" aria-label="Paused">
+      <div class="panel pause-panel">
+        <span class="eyebrow accent">RACE PAUSED</span>
+        <h2>TAKE A BREATH</h2>
+        <p class="panel-copy">The city can wait. Your rivals can't.</p>
+        <div class="pause-actions">
+          <button id="resume-race" class="primary-button">RESUME <kbd>ESC</kbd></button>
+          <button id="restart-race" class="ghost-button">RESTART <kbd>R</kbd></button>
+          <button id="quit-race" class="ghost-button">GARAGE</button>
+        </div>
+        <div class="pause-controls">
+          <div><kbd>W / ↑</kbd><span>THROTTLE</span></div>
+          <div><kbd>S / ↓</kbd><span>BRAKE</span></div>
+          <div><kbd>A D / ← →</kbd><span>STEER</span></div>
+          <div><kbd>SPACE</kbd><span>DRIFT</span></div>
+          <div><kbd>SHIFT</kbd><span>NITRO</span></div>
+          <div><kbd>C</kbd><span>CAMERA</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= RESULTS ======================= -->
+    <section id="results" class="overlay results is-hidden" aria-label="Race results">
+      <div class="panel results-panel">
+        <div class="results-top">
+          <div>
+            <span class="eyebrow accent">RACE COMPLETE</span>
+            <h2 id="results-heading">NIGHT CLAIMED</h2>
+            <p id="results-copy" class="panel-copy">You own these streets.</p>
+          </div>
+          <div class="results-place">
+            <span id="results-position">1</span>
+            <small id="results-suffix">ST</small>
+          </div>
+        </div>
+        <div class="result-metrics">
+          <div><span>TOTAL TIME</span><b id="results-time">00:00.000</b></div>
+          <div><span>BEST LAP</span><b id="results-best">00:00.000</b></div>
+          <div><span>TOP SPEED</span><b id="results-speed">0 KM/H</b></div>
+        </div>
+        <div class="standings" id="standings"></div>
+        <div class="result-actions">
+          <button id="race-again" class="primary-button">RACE AGAIN <kbd>R</kbd></button>
+          <button id="back-garage" class="ghost-button">GARAGE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TOUCH CONTROLS ======================= -->
+    <div id="touch-controls" class="touch-controls is-hidden" aria-hidden="true">
+      <div id="joystick" class="joystick">
+        <div id="joystick-knob" class="joystick-knob"></div>
+        <span class="joystick-label">STEER</span>
+      </div>
+      <div class="touch-pedals">
+        <button id="touch-brake" class="pedal brake" aria-label="Brake">BRAKE</button>
+        <button id="touch-drift" class="pedal drift" aria-label="Handbrake">DRIFT</button>
+        <button id="touch-gas" class="pedal gas" aria-label="Accelerate">GAS</button>
+        <button id="touch-boost" class="pedal boost" aria-label="Nitro">N2O</button>
+      </div>
+    </div>
+
+    <div id="flash" class="flash" aria-hidden="true"></div>
+
+    <div class="global-audio">
+      <button id="global-mute" class="icon-button glass" title="Toggle audio (M)" aria-label="Toggle audio">
+        <svg class="icon-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-9v2.1A7 7 0 0 1 19 12a7 7 0 0 1-5 6.9V21a9 9 0 0 0 0-18z"/></svg>
+        <svg class="icon-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z"/></svg>
+      </button>
+    </div>
+
+    <div id="rotate-notice" class="rotate-notice">
+      <span>↻</span>
+      <b>ROTATE YOUR DEVICE</b>
+      <small>NEON DISTRICT IS BEST IN LANDSCAPE</small>
+    </div>
+  </main>
+
+  <script src="js/core.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/render-city.js"></script>
+  <script src="js/render-cars.js"></script>
+  <script src="js/render-hud.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
