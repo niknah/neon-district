@@ -12,7 +12,6 @@ A top-down, neon-soaked street-racing game that runs entirely in the browser. No
 ## Run it
 
 ```bash
-cd /mnt/i/tmp/gta
 python3 -m http.server 8000
 ```
 
